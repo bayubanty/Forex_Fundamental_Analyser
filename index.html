@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forex Fundamental Analyzer | News-Based Trading Bias Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #f1f5f9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #22c55e, #3b82f6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        /* Main Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 12px;
+        }
+
+        /* Form Elements */
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 12px 16px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        /* News Type Selector */
+        .news-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .news-btn {
+            padding: 6px 12px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .news-btn:hover {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+
+        .news-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #3b82f6, #22c55e);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #475569, #334155);
+            margin-top: 12px;
+        }
+
+        /* Result Cards */
+        .result-card {
+            background: #0f172a;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 4px solid;
+        }
+
+        .result-card.bullish {
+            border-left-color: #22c55e;
+        }
+
+        .result-card.bearish {
+            border-left-color: #ef4444;
+        }
+
+        .result-card.neutral {
+            border-left-color: #f59e0b;
+        }
+
+        .bias-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .bias-bullish {
+            background: #22c55e20;
+            color: #22c55e;
+            border: 1px solid #22c55e;
+        }
+
+        .bias-bearish {
+            background: #ef444420;
+            color: #ef4444;
+            border: 1px solid #ef4444;
+        }
+
+        .bias-neutral {
+            background: #f59e0b20;
+            color: #f59e0b;
+            border: 1px solid #f59e0b;
+        }
+
+        .confidence-bar {
+            background: #1e293b;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .fill-bullish {
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+        }
+
+        .fill-bearish {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 15px 0;
+        }
+
+        .metric {
+            text-align: center;
+            padding: 10px;
+            background: #1e293b;
+            border-radius: 12px;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+
+        /* Pair Analysis Section */
+        .pair-analysis {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 24px;
+            padding: 24px;
+            margin-top: 24px;
+            border: 1px solid #3b82f6;
+        }
+
+        .pair-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .pair-symbol {
+            font-size: 2rem;
+            font-weight: bold;
+            font-family: monospace;
+        }
+
+        .recommendation {
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #334155;
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+
+        /* Quick Examples */
+        .examples {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            padding: 6px 12px;
+            background: #334155;
+            border: none;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #3b82f6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Forex Fundamental Analyzer</h1>
+            <p>Determine bullish/bearish bias from economic news releases</p>
+        </div>
+
+        <div class="grid">
+            <!-- Input Card -->
+            <div class="card">
+                <h2>📰 News Input</h2>
+                
+                <div class="input-group">
+                    <label>🇺🇸 Currency / Country</label>
+                    <select id="currency">
+                        <option value="USD">USD - US Dollar</option>
+                        <option value="EUR">EUR - Euro</option>
+                        <option value="GBP">GBP - British Pound</option>
+                        <option value="JPY">JPY - Japanese Yen</option>
+                        <option value="CAD">CAD - Canadian Dollar</option>
+                        <option value="AUD">AUD - Australian Dollar</option>
+                        <option value="NZD">NZD - New Zealand Dollar</option>
+                        <option value="CHF">CHF - Swiss Franc</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label>📋 News Type</label>
+                    <div class="news-buttons" id="newsButtons">
+                        <button type="button" class="news-btn" data-type="manufacturing pmi">Manufacturing PMI</button>
+                        <button type="button" class="news-btn" data-type="services pmi">Services PMI</button>
+                        <button type="button" class="news-btn" data-type="cpi">CPI (Inflation)</button>
+                        <button type="button" class="news-btn" data-type="non farm payrolls">Non-Farm Payrolls</button>
+                        <button type="button" class="news-btn" data-type="unemployment rate">Unemployment Rate</button>
+                        <button type="button" class="news-btn" data-type="gdp">GDP</button>
+                        <button type="button" class="news-btn" data-type="retail sales">Retail Sales</button>
+                        <button type="button" class="news-btn" data-type="interest rate decision">Interest Rate Decision</button>
+                        <button type="button" class="news-btn" data-type="trade balance">Trade Balance</button>
+                    </div>
+                    <input type="text" id="newsType" placeholder="Or type custom news type" style="margin-top: 10px;">
+                </div>
+
+                <div class="input-group">
+                    <label>🎯 Actual Value</label>
+                    <input type="number" id="actual" step="any" placeholder="e.g., 50.2">
+                </div>
+
+                <div class="input-group">
+                    <label>📊 Forecast Value</label>
+                    <input type="number" id="forecast" step="any" placeholder="e.g., 49.4">
+                </div>
+
+                <div class="input-group">
+                    <label>📈 Previous Value</label>
+                    <input type="number" id="previous" step="any" placeholder="e.g., 50.1">
+                </div>
+
+                <button class="btn" onclick="analyzeNews()">🔍 Analyze News</button>
+                
+                <div class="examples">
+                    <span style="font-size: 0.75rem; color: #94a3b8;">Quick examples:</span>
+                    <button class="example-btn" onclick="loadExample('pmi')">📊 French PMI Beat</button>
+                    <button class="example-btn" onclick="loadExample('nfp')">💼 Strong NFP</button>
+                    <button class="example-btn" onclick="loadExample('cpi')">📈 High Inflation</button>
+                    <button class="example-btn" onclick="loadExample('rate')">🏦 Rate Hike</button>
+                </div>
+            </div>
+
+            <!-- Single News Result Card -->
+            <div class="card">
+                <h2>📈 News Analysis Result</h2>
+                <div id="singleResult">
+                    <div style="text-align: center; padding: 40px; color: #64748b;">
+                        Enter news data and click "Analyze News"
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pair Analysis Card -->
+        <div class="pair-analysis">
+            <div class="pair-header">
+                <h2>🔄 Currency Pair Analysis</h2>
+                <div>
+                    <select id="baseCurrency" style="background: #1e293b; padding: 8px 16px; border-radius: 8px; color: white;">
+                        <option value="USD">USD</option>
+                        <option value="EUR" selected>EUR</option>
+                        <option value="GBP">GBP</option>
+                        <option value="JPY">JPY</option>
+                        <option value="CAD">CAD</option>
+                        <option value="AUD">AUD</option>
+                        <option value="NZD">NZD</option>
+                        <option value="CHF">CHF</option>
+                    </select>
+                    <span style="font-size: 1.5rem;">/</span>
+                    <select id="quoteCurrency" style="background: #1e293b; padding: 8px 16px; border-radius: 8px; color: white;">
+                        <option value="USD" selected>USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="GBP">GBP</option>
+                        <option value="JPY">JPY</option>
+                        <option value="CAD">CAD</option>
+                        <option value="AUD">AUD</option>
+                        <option value="NZD">NZD</option>
+                        <option value="CHF">CHF</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div id="baseCurrencyAnalysis" style="background: #0f172a; border-radius: 16px; padding: 16px;">
+                    <div style="color: #94a3b8; text-align: center;">Select base currency news above</div>
+                </div>
+                <div id="quoteCurrencyAnalysis" style="background: #0f172a; border-radius: 16px; padding: 16px;">
+                    <div style="color: #94a3b8; text-align: center;">Select quote currency news above</div>
+                </div>
+            </div>
+            
+            <div id="pairResult" style="text-align: center; padding: 20px; background: #0f172a; border-radius: 16px;">
+                <div style="color: #64748b;">Analyze both currencies to see pair recommendation</div>
+            </div>
+            
+            <button class="btn btn-secondary" onclick="analyzePair()" style="margin-top: 20px;">🔀 Analyze Currency Pair</button>
+        </div>
+
+        <div class="footer">
+            <p>⚠️ This tool is for educational purposes only. Always combine with technical analysis and risk management before trading.</p>
+        </div>
+    </div>
+
+    <script>
+        // News Impact Database
+        const newsImpact = {
+            'interest rate decision': { impact: 'HIGH', score: 3.0 },
+            'central bank rate': { impact: 'HIGH', score: 3.0 },
+            'non farm payrolls': { impact: 'HIGH', score: 2.5 },
+            'nfp': { impact: 'HIGH', score: 2.5 },
+            'cpi': { impact: 'HIGH', score: 2.5 },
+            'consumer price index': { impact: 'HIGH', score: 2.5 },
+            'gdp': { impact: 'HIGH', score: 2.5 },
+            'unemployment rate': { impact: 'HIGH', score: 2.0 },
+            'pmi': { impact: 'MEDIUM', score: 1.5 },
+            'manufacturing pmi': { impact: 'MEDIUM', score: 1.5 },
+            'services pmi': { impact: 'MEDIUM', score: 1.5 },
+            'retail sales': { impact: 'MEDIUM', score: 1.5 },
+            'trade balance': { impact: 'MEDIUM', score: 1.0 },
+            'default': { impact: 'LOW', score: 1.0 }
+        };
+
+        // Store current analyses
+        let currentBaseAnalysis = null;
+        let currentQuoteAnalysis = null;
+
+        // News type buttons
+        document.querySelectorAll('.news-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('newsType').value = btn.dataset.type;
+                document.querySelectorAll('.news-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        function analyzeNews() {
+            const currency = document.getElementById('currency').value;
+            const newsType = document.getElementById('newsType').value;
+            const actual = parseFloat(document.getElementById('actual').value);
+            const forecast = parseFloat(document.getElementById('forecast').value);
+            const previous = parseFloat(document.getElementById('previous').value);
+
+            if (isNaN(actual) || isNaN(forecast) || isNaN(previous)) {
+                alert('Please fill in all values (Actual, Forecast, Previous)');
+                return;
+            }
+
+            if (!newsType) {
+                alert('Please enter a news type');
+                return;
+            }
+
+            const result = calculateBias(newsType, actual, forecast, previous, currency);
+            displaySingleResult(result);
+            
+            // Update the appropriate currency analysis based on which card is being used
+            // For simplicity, we'll store in the base analysis by default, but user can choose
+            return result;
+        }
+
+        function calculateBias(newsType, actual, forecast, previous, currency) {
+            const beat = actual - forecast;
+            const beatPercent = forecast !== 0 ? (beat / Math.abs(forecast)) * 100 : 0;
+            const changeFromPrevious = actual - previous;
+            
+            // Get impact
+            const impactKey = Object.keys(newsImpact).find(key => newsType.toLowerCase().includes(key)) || 'default';
+            const impact = newsImpact[impactKey];
+            
+            // Determine bias based on news type
+            let bias = 'NEUTRAL';
+            let strength = 0;
+            let reasoning = '';
+            
+            const lowerType = newsType.toLowerCase();
+            
+            // Special handling for unemployment (inverse relationship)
+            if (lowerType.includes('unemployment')) {
+                if (actual < forecast) {
+                    bias = 'BULLISH';
+                    strength = Math.min(Math.abs((forecast - actual) / Math.abs(forecast)) * 100, 80);
+                    reasoning = 'Unemployment lower than expected - strong labor market';
+                } else if (actual > forecast) {
+                    bias = 'BEARISH';
+                    strength = Math.min(Math.abs((actual - forecast) / Math.abs(forecast)) * 80, 80);
+                    reasoning = 'Unemployment higher than expected - labor market weakness';
+                } else {
+                    reasoning = 'Unemployment in line with expectations';
+                }
+            }
+            // Inflation handling
+            else if (lowerType.includes('cpi') || lowerType.includes('inflation') || lowerType.includes('ppi')) {
+                if (beat > 0) {
+                    bias = 'BULLISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 50, 80);
+                    reasoning = 'Higher inflation may prompt central bank to raise rates';
+                } else if (beat < 0) {
+                    bias = 'BEARISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 50, 60);
+                    reasoning = 'Lower inflation reduces pressure for rate hikes';
+                } else {
+                    reasoning = 'Inflation in line with expectations';
+                }
+            }
+            // Interest rate handling
+            else if (lowerType.includes('rate')) {
+                if (beat > 0) {
+                    bias = 'BULLISH';
+                    strength = 90;
+                    reasoning = 'Rate hike - very bullish for currency';
+                } else if (beat < 0) {
+                    bias = 'BEARISH';
+                    strength = 80;
+                    reasoning = 'Rate cut - bearish for currency';
+                } else {
+                    reasoning = 'Rates unchanged - focus on forward guidance';
+                }
+            }
+            // Trade balance handling
+            else if (lowerType.includes('trade balance')) {
+                if (actual > forecast && actual > 0) {
+                    bias = 'BULLISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 100, 70);
+                    reasoning = 'Trade surplus better than expected';
+                } else if (actual < forecast) {
+                    bias = 'BEARISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 80, 70);
+                    reasoning = 'Trade balance worse than expected';
+                } else {
+                    reasoning = 'Trade balance in line with expectations';
+                }
+            }
+            // Default: higher than expected is bullish
+            else {
+                if (beat > 0) {
+                    bias = 'BULLISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 100, 70);
+                    reasoning = `Better than expected - indicates economic strength`;
+                } else if (beat < 0) {
+                    bias = 'BEARISH';
+                    strength = Math.min(Math.abs(beat / Math.abs(forecast)) * 80, 70);
+                    reasoning = `Worse than expected - indicates economic weakness`;
+                } else {
+                    reasoning = `In line with expectations - limited impact`;
+                }
+            }
+            
+            // Calculate confidence
+            let confidence = Math.min(
+                Math.abs(beatPercent) * 1.5 + impact.score * 15 + strength * 0.3,
+                100
+            );
+            confidence = Math.max(10, Math.round(confidence * 10) / 10);
+            
+            return {
+                newsType,
+                currency,
+                actual,
+                forecast,
+                previous,
+                beat: beat,
+                beatPercent: Math.round(beatPercent * 100) / 100,
+                changeFromPrevious: Math.round(changeFromPrevious * 100) / 100,
+                impact: impact.impact,
+                impactScore: impact.score,
+                bias,
+                strength: Math.round(strength),
+                confidence,
+                reasoning,
+                summary: `${newsType.toUpperCase()} ${beat > 0 ? 'beat' : beat < 0 ? 'missed' : 'met'} expectations by ${Math.abs(beat).toFixed(2)}. ${reasoning}`
+            };
+        }
+
+        function displaySingleResult(result) {
+            const container = document.getElementById('singleResult');
+            const biasClass = result.bias.toLowerCase();
+            
+            const html = `
+                <div class="result-card ${biasClass}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <div>
+                            <span class="bias-badge bias-${biasClass}">${result.bias}</span>
+                            <span style="margin-left: 10px; background: #334155; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem;">${result.impact} IMPACT</span>
+                        </div>
+                        <span style="font-size: 1.2rem; font-weight: bold;">${result.currency}</span>
+                    </div>
+                    
+                    <div class="metric-grid">
+                        <div class="metric">
+                            <div class="metric-label">Actual</div>
+                            <div class="metric-value">${result.actual}</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Forecast</div>
+                            <div class="metric-value">${result.forecast}</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-label">Previous</div>
+                            <div class="metric-value">${result.previous}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 10px 0;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                            <span>Beat: ${result.beat > 0 ? '+' : ''}${result.beat}</span>
+                            <span>Beat %: ${result.beatPercent}%</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin: 15px 0;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span>Confidence Score: ${result.confidence}%</span>
+                            <span>Bias Strength: ${result.strength}%</span>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill fill-${biasClass}" style="width: ${result.confidence}%;"></div>
+                        </div>
+                    </div>
+                    
+                    <p style="color: #cbd5e1; margin: 15px 0; padding: 12px; background: #1e293b; border-radius: 12px;">
+                        📌 ${result.reasoning}
+                    </p>
+                    
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #334155;">
+                        <strong>Trading Implication:</strong><br>
+                        ${getTradingImplication(result)}
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function getTradingImplication(result) {
+            if (result.confidence < 30) {
+                return "⚠️ Wait for confirmation - low conviction signal";
+            }
+            if (result.bias === 'BULLISH') {
+                if (result.confidence > 70) {
+                    return `✅ Strong BUY signal on ${result.newsType} - consider long positions`;
+                }
+                return `📈 Moderate BUY bias - look for entry on dips`;
+            }
+            if (result.bias === 'BEARISH') {
+                if (result.confidence > 70) {
+                    return `🔻 Strong SELL signal on ${result.newsType} - consider short positions`;
+                }
+                return `📉 Moderate SELL bias - look for entry on rallies`;
+            }
+            return "⚖️ No clear signal - wait for more data";
+        }
+
+        function setCurrencyAnalysis(currency, isBase) {
+            const newsType = document.getElementById('newsType').value;
+            const actual = parseFloat(document.getElementById('actual').value);
+            const forecast = parseFloat(document.getElementById('forecast').value);
+            const previous = parseFloat(document.getElementById('previous').value);
+            
+            if (isNaN(actual) || isNaN(forecast) || isNaN(previous)) {
+                alert(`Please fill in all values to analyze ${currency}`);
+                return null;
+            }
+            
+            const result = calculateBias(newsType, actual, forecast, previous, currency);
+            
+            if (isBase) {
+                currentBaseAnalysis = result;
+                displayCurrencyAnalysis(result, 'baseCurrencyAnalysis', true);
+            } else {
+                currentQuoteAnalysis = result;
+                displayCurrencyAnalysis(result, 'quoteCurrencyAnalysis', false);
+            }
+            
+            return result;
+        }
+
+        function displayCurrencyAnalysis(result, elementId, isBase) {
+            const container = document.getElementById(elementId);
+            const biasClass = result.bias.toLowerCase();
+            
+            const html = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <span style="font-size: 1.3rem; font-weight: bold;">${result.currency}</span>
+                    <span class="bias-badge bias-${biasClass}">${result.bias}</span>
+                </div>
+                <div style="margin: 10px 0;">
+                    <div style="font-size: 0.85rem; color: #94a3b8;">${result.newsType}</div>
+                    <div style="display: flex; gap: 15px; margin: 8px 0;">
+                        <span>Act: ${result.actual}</span>
+                        <span>Fcst: ${result.forecast}</span>
+                    </div>
+                </div>
+                <div class="confidence-bar" style="margin: 8px 0;">
+                    <div class="confidence-fill fill-${biasClass}" style="width: ${result.confidence}%;"></div>
+                </div>
+                <div style="font-size: 0.8rem; color: #94a3b8;">Confidence: ${result.confidence}%</div>
+                <div style="font-size: 0.8rem; margin-top: 8px;">${result.reasoning.substring(0, 80)}...</div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function analyzePair() {
+            if (!currentBaseAnalysis || !currentQuoteAnalysis) {
+                alert('Please analyze both currencies first using the "Analyze News" button for each currency');
+                return;
+            }
+            
+            const base = currentBaseAnalysis;
+            const quote = currentQuoteAnalysis;
+            const baseScore = (base.bias === 'BULLISH' ? 1 : base.bias === 'BEARISH' ? -1 : 0) * (base.confidence / 100);
+            const quoteScore = (quote.bias === 'BULLISH' ? 1 : quote.bias === 'BEARISH' ? -1 : 0) * (quote.confidence / 100);
+            const netScore = baseScore - quoteScore;
+            
+            let pairBias = 'NEUTRAL';
+            let strength = 0;
+            
+            if (netScore > 0.3) {
+                pairBias = 'BULLISH';
+                strength = Math.min(Math.abs(netScore) * 100, 100);
+            } else if (netScore < -0.3) {
+                pairBias = 'BEARISH';
+                strength = Math.min(Math.abs(netScore) * 100, 100);
+            }
+            
+            const pair = `${base.currency}/${quote.currency}`;
+            let recommendation = '';
+            
+            if (pairBias === 'BULLISH') {
+                if (strength > 70) recommendation = 'STRONG BUY - Consider entering long positions';
+                else if (strength > 40) recommendation = 'BUY - Look for pullbacks to enter';
+                else recommendation = 'MILD BUY - Wait for confirmation';
+            } else if (pairBias === 'BEARISH') {
+                if (strength > 70) recommendation = 'STRONG SELL - Consider entering short positions';
+                else if (strength > 40) recommendation = 'SELL - Look for rallies to enter';
+                else recommendation = 'MILD SELL - Wait for confirmation';
+            } else {
+                recommendation = 'NEUTRAL - No clear direction, avoid trading';
+            }
+            
+            const pairResultHtml = `
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; font-weight: bold; margin-bottom: 10px;">${pair}</div>
+                    <div style="display: inline-block; padding: 8px 24px; border-radius: 40px; background: ${pairBias === 'BULLISH' ? '#22c55e20' : pairBias === 'BEARISH' ? '#ef444420' : '#f59e0b20'}; border: 1px solid ${pairBias === 'BULLISH' ? '#22c55e' : pairBias === 'BEARISH' ? '#ef4444' : '#f59e0b'}; margin-bottom: 20px;">
+                        <span style="font-size: 1.2rem; font-weight: bold; color: ${pairBias === 'BULLISH' ? '#22c55e' : pairBias === 'BEARISH' ? '#ef4444' : '#f59e0b'};">${pairBias}</span>
+                        <span style="margin-left: 10px;">Strength: ${Math.round(strength)}%</span>
+                    </div>
+                    <div style="background: #1e293b; padding: 15px; border-radius: 12px; margin-top: 15px;">
+                        <strong>🎯 Recommendation:</strong><br>
+                        ${recommendation}
+                    </div>
+                    <div style="margin-top: 15px; font-size: 0.85rem; color: #94a3b8;">
+                        Base (${base.currency}): ${base.bias} (${base.confidence}%) | 
+                        Quote (${quote.currency}): ${quote.bias} (${quote.confidence}%)<br>
+                        Net Score: ${netScore.toFixed(3)}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('pairResult').innerHTML = pairResultHtml;
+        }
+
+        function loadExample(type) {
+            if (type === 'pmi') {
+                document.getElementById('currency').value = 'EUR';
+                document.getElementById('newsType').value = 'manufacturing pmi';
+                document.getElementById('actual').value = '50.2';
+                document.getElementById('forecast').value = '49.4';
+                document.getElementById('previous').value = '50.1';
+            } else if (type === 'nfp') {
+                document.getElementById('currency').value = 'USD';
+                document.getElementById('newsType').value = 'non farm payrolls';
+                document.getElementById('actual').value = '275';
+                document.getElementById('forecast').value = '200';
+                document.getElementById('previous').value = '229';
+            } else if (type === 'cpi') {
+                document.getElementById('currency').value = 'USD';
+                document.getElementById('newsType').value = 'cpi';
+                document.getElementById('actual').value = '3.2';
+                document.getElementById('forecast').value = '2.9';
+                document.getElementById('previous').value = '3.0';
+            } else if (type === 'rate') {
+                document.getElementById('currency').value = 'USD';
+                document.getElementById('newsType').value = 'interest rate decision';
+                document.getElementById('actual').value = '5.5';
+                document.getElementById('forecast').value = '5.25';
+                document.getElementById('previous').value = '5.25';
+            }
+            
+            // Trigger active button highlight
+            document.querySelectorAll('.news-btn').forEach(btn => {
+                if (btn.dataset.type === document.getElementById('newsType').value) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            analyzeNews();
+        }
+
+        // Link the analyze button to also update base currency analysis
+        const originalAnalyze = analyzeNews;
+        window.analyzeNews = function() {
+            const result = originalAnalyze();
+            if (result) {
+                // Ask user which currency this analysis is for
+                const currency = document.getElementById('currency').value;
+                const isBase = confirm(`Is this analysis for the BASE currency (${currency})?\nClick OK for BASE, Cancel for QUOTE`);
+                if (isBase) {
+                    currentBaseAnalysis = result;
+                    displayCurrencyAnalysis(result, 'baseCurrencyAnalysis', true);
+                } else {
+                    currentQuoteAnalysis = result;
+                    displayCurrencyAnalysis(result, 'quoteCurrencyAnalysis', false);
+                }
+            }
+            return result;
+        };
+    </script>
+</body>
+</html>
